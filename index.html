@@ -3,15 +3,70 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trạm Giám Sát Độ pH - Nhóm 3</title>
+    <title>Trạm Giám Sát Độ pH - Nhóm 4</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        body { background-color: #f4f4f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        .glass-panel { background: rgba(255, 255, 255, 0.95); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05); border-radius: 20px; border: 1px solid rgba(0,0,0,0.05); }
-        .tab-btn.active { background-color: #ffffff; box-shadow: 0 2px 5px rgba(0,0,0,0.05); font-weight: 600; color: #18181b; }
-        .tab-btn { color: #71717a; transition: all 0.2s ease; }
+        body {
+            background: radial-gradient(ellipse at 10% 0%, #bae6fd 0%, transparent 48%), radial-gradient(ellipse at 95% 85%, #ccfbf1 0%, transparent 45%), #eff6ff;
+            color: #16324f;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body .glass-panel {
+            background: rgba(255,255,255,.97);
+            box-shadow: 0 24px 70px rgba(30,64,175,.13);
+            border-radius: 28px;
+            border: 1px solid #dbeafe;
+            border-top: 6px solid #0891b2;
+        }
+        .glass-panel > div:first-child { border-color: #dbeafe; }
+        .glass-panel h1 { color: #0c4a6e; letter-spacing: -.5px; }
+        .glass-panel > div:first-child .w-12 {
+            background: linear-gradient(135deg,#2563eb,#0891b2);
+            box-shadow: 0 8px 20px rgba(8,145,178,.25);
+        }
+        .glass-panel > div:first-child .text-xs { background: #e0f2fe; color: #0369a1; }
+        .glass-panel > div:first-child > .hidden { color: #67c4da; }
+        .glass-panel > .grid > div { border-radius: 18px; transition: transform .2s, box-shadow .2s; }
+        .glass-panel > .grid > div:nth-child(1) { background: #eff6ff; border-color: #bfdbfe; }
+        .glass-panel > .grid > div:nth-child(2) { background: #f0fdfa; border-color: #99f6e4; }
+        .glass-panel > .grid > div:nth-child(3) { background: #f5f3ff; border-color: #ddd6fe; }
+        .glass-panel > .grid > div:nth-child(1) .w-10 { background: #dbeafe; color: #1d4ed8; }
+        .glass-panel > .grid > div:nth-child(2) .w-10 { background: #ccfbf1; color: #0f766e; }
+        .glass-panel > .grid > div:nth-child(3) .w-10 { background: #ede9fe; color: #6d28d9; }
+        #phValue { color: #1d4ed8; }
+        #voutValue { color: #0f766e; }
+        .glass-panel > .grid .text-zinc-500 { color: #52647b; }
+        .glass-panel > .border { border-color: #dbeafe; border-radius: 18px; }
+        .glass-panel > .border > .bg-zinc-100 {
+            background: linear-gradient(100deg,#e0f2fe,#f0fdfa);
+            border-color: #dbeafe;
+        }
+        .glass-panel h3 { color: #075985; }
+        #timeTabs { background: #cfe8f3; }
+        .tab-btn { color: #315b70; transition: all .2s; }
+        .tab-btn.active { background: #0369a1; color: white; box-shadow: 0 2px 6px #07598522; font-weight: 600; }
+        .glass-panel input { background: #f8fafc; border-color: #b6d5e7; color: #0c4a6e; }
+        .glass-panel input:focus { border-color: #0284c7; box-shadow: 0 0 0 3px #e0f2fe; }
+        #btnSaveThreshold.bg-zinc-800, #btnToggleAuto.bg-zinc-800 {
+            background: linear-gradient(120deg,#1d4ed8,#0891b2);
+            box-shadow: 0 4px 12px #1d4ed822;
+        }
+        #btnTogglePump, #btnToggleAuto.bg-zinc-200 { background: #e0f2fe; color: #075985; }
+        .glass-panel button:focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+        #pumpStatusBadge.bg-zinc-800 { background: #065f46; color: #fff; }
+        #pumpStatusBadge.bg-zinc-200 { background: #e2e8f0; color: #475569; }
+        .glass-panel > .text-center { border-color: #dbeafe; }
+        .glass-panel > .text-center p { color: #64748b; }
+        @media (hover:hover) {
+            .glass-panel > .grid > div:hover { transform: translateY(-3px); box-shadow: 0 8px 20px #0c4a6e12; }
+            .glass-panel button:hover { filter: brightness(.96); }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            .glass-panel > .grid > div, .tab-btn { transition: none; }
+            .glass-panel > .grid > div:hover { transform: none; }
+        }
     </style>
 </head>
 <body class="min-h-screen p-4 md:p-8 flex justify-center items-start">
@@ -23,7 +78,7 @@
                     <i class="fa-solid fa-droplet text-xl"></i>
                 </div>
                 <div>
-                    <span class="text-xs font-bold tracking-wider text-zinc-500 uppercase bg-zinc-100 px-2 py-1 rounded-md">Nhóm 3</span>
+                    <span class="text-xs font-bold tracking-wider text-zinc-500 uppercase bg-zinc-100 px-2 py-1 rounded-md">Nhóm 4</span>
                     <h1 class="text-2xl font-bold text-zinc-800 mt-1">TRẠM GIÁM SÁT ĐỘ PH</h1>
                 </div>
             </div>
@@ -117,7 +172,7 @@
                 <span id="statusDot" class="w-2 h-2 rounded-full bg-zinc-300 animate-pulse"></span>
                 <span id="statusText">Đang chờ kết nối máy chủ Firebase...</span>
             </div>
-            <p class="text-[11px] text-zinc-400 font-medium tracking-wide uppercase">Nhóm 3: Phạm Mạnh Cường - Nguyễn Thái Bảo - Nguyễn Tấn Đạt</p>
+            <p class="text-[11px] text-zinc-400 font-medium tracking-wide uppercase">Nhóm 4: Lê Huỳnh Đăng - Nguyễn Khánh Đăng - Nguyễn Thành Đạt</p>
         </div>
     </div>
 
