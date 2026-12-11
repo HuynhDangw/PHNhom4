@@ -92,7 +92,7 @@
             <div class="bg-zinc-50 p-5 rounded-xl border border-zinc-200 flex items-center gap-4">
                 <div class="w-10 h-10 rounded-full bg-zinc-200 flex items-center justify-center text-zinc-600"><i class="fa-solid fa-flask"></i></div>
                 <div>
-                    <p class="text-xs font-bold text-zinc-500 uppercase">Độ pH Hiện Tại</p>
+                    <p class="text-xs font-bold text-zinc-500 uppercase">pH đồng bộ</p>
                     <p class="text-3xl font-black text-zinc-800" id="phValue">--</p>
                 </div>
             </div>
@@ -117,18 +117,35 @@
             </div>
         </div>
 
+        <section class="mb-8 rounded-xl border border-sky-200 bg-sky-50 p-5" aria-labelledby="sharedTitle">
+            <h2 id="sharedTitle" class="font-bold text-sky-900">pH do thiết bị 2 điều chỉnh</h2>
+            <p class="text-sm text-sky-800 mt-2">Hai thiết bị cùng hiển thị giá trị được chỉnh trên web. Đây là giá trị mô phỏng, không phải số đo từ cảm biến và không điều khiển bơm thực tế.</p>
+            <p id="syncMessage" role="status" aria-live="polite" class="text-sm font-semibold text-sky-900 mt-3">Đang kết nối để nhận pH chung...</p>
+            <div id="phController" hidden class="mt-5">
+                <label for="phSlider" class="block font-semibold text-sky-900">Thanh chỉnh pH: <output id="phPreview" for="phSlider">7.00</output></label>
+                <input id="phSlider" type="range" min="0" max="14" step="0.1" value="7" disabled class="w-full mt-4" style="accent-color:#0284c7; height:32px;">
+                <div class="flex justify-between text-xs text-sky-800"><span>0 — Axit</span><span>7 — Trung tính</span><span>14 — Kiềm</span></div>
+                <div class="flex flex-wrap items-center gap-3 mt-4">
+                    <label for="phInput" class="text-sm font-semibold text-sky-900">Hoặc nhập pH:</label>
+                    <input id="phInput" type="number" min="0" max="14" step="0.01" value="7" disabled class="w-24 px-3 py-2 border rounded-lg">
+                    <button id="btnApplyPH" type="button" disabled class="px-4 py-2 rounded-lg bg-sky-700 text-white font-semibold disabled:opacity-50">Áp dụng cho cả hai thiết bị</button>
+                </div>
+                <p class="text-xs text-sky-800 mt-3">Kéo rồi thả thanh để gửi giá trị, hoặc nhập số và bấm Áp dụng. Chỉ gửi được khi có kết nối.</p>
+            </div>
+        </section>
+
         <!-- Đồ thị -->
         <div class="border border-zinc-200 rounded-xl overflow-hidden mb-8">
             <div class="bg-zinc-100 p-3 px-4 flex justify-between items-center border-b border-zinc-200">
                 <h3 class="font-bold text-zinc-700 text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-chart-line"></i> <span id="chartTitle">ĐỒ THỊ ĐỘ PH (THỰC TẾ)</span>
+                    <i class="fa-solid fa-chart-line"></i> <span id="chartTitle">ĐỒ THỊ pH ĐỒNG BỘ</span>
                 </h3>
                 <div class="flex bg-zinc-200/50 p-1 rounded-lg text-xs" id="timeTabs">
                     <button class="tab-btn active px-3 py-1.5 rounded-md" data-points="20">Live</button>
                     <button class="tab-btn px-3 py-1.5 rounded-md" data-points="60">Rộng hơn</button>
                 </div>
             </div>
-            <div class="p-4 bg-white">
+            <div class="p-4 bg-white" style="height:260px; position:relative;">
                 <canvas id="phChart" height="100"></canvas>
             </div>
         </div>
@@ -137,7 +154,7 @@
         <div class="border border-zinc-200 rounded-xl overflow-hidden mb-8">
             <div class="bg-zinc-100 p-3 px-4 border-b border-zinc-200">
                 <h3 class="font-bold text-zinc-700 text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-sliders"></i> CÀI ĐẶT NGƯỠNG BƠM TỰ ĐỘNG
+                    <i class="fa-solid fa-sliders"></i> CÀI ĐẶT BƠM THỰC TẾ (THEO CẢM BIẾN)
                 </h3>
             </div>
             <div class="p-5 bg-white">
@@ -179,7 +196,7 @@
     <!-- Firebase & Logic Script -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, onValue, set, onDisconnect } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
         // Cấu hình Firebase đọc từ ảnh chụp của bạn
         const firebaseConfig = {
@@ -242,42 +259,119 @@
             });
         });
 
-        // Lắng nghe trạng thái kết nối
-        const connectedRef = ref(db, ".info/connected");
-        onValue(connectedRef, (snap) => {
-            const statusText = document.getElementById('statusText');
-            const statusDot = document.getElementById('statusDot');
-            if (snap.val() === true) {
-                statusText.textContent = "Đã kết nối Firebase (Chờ dữ liệu từ mạch ESP32)...";
-                statusDot.classList.replace('bg-zinc-300', 'bg-green-500');
-            } else {
-                statusText.textContent = "Mất kết nối với máy chủ Firebase!";
-                statusDot.classList.replace('bg-green-500', 'bg-red-500');
-                statusDot.classList.replace('bg-zinc-300', 'bg-red-500');
-            }
+        // Both pages use a separate shared value; ESP32 sensor writes cannot overwrite it.
+        const isController = new URLSearchParams(location.search).get('control') === '1';
+        const sharedPHRef = ref(db, 'Display/pH');
+        const syncMessage = document.getElementById('syncMessage');
+        const slider = document.getElementById('phSlider');
+        const phInput = document.getElementById('phInput');
+        const applyPH = document.getElementById('btnApplyPH');
+        const preview = document.getElementById('phPreview');
+        let connected = false;
+        let pendingPH = false;
+        let canReadPH = false;
+        let readError = '';
+        let writeError = '';
+        let sharedPH = null;
+        document.getElementById('phController').hidden = !isController;
+        document.getElementById('sharedTitle').textContent = isController
+            ? 'Thiết bị 2 — Điều chỉnh pH chung' : 'Thiết bị 1 — Theo dõi pH chung';
+
+        function validPH(value) {
+            return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 14;
+        }
+
+        function refreshSyncStatus() {
+            const disabled = !isController || !connected || !canReadPH || pendingPH;
+            slider.disabled = disabled;
+            phInput.disabled = disabled;
+            applyPH.disabled = disabled;
+            if (readError) syncMessage.textContent = readError;
+            else if (!connected) syncMessage.textContent = 'Mất kết nối — số đang hiện là giá trị gần nhất, chưa đồng bộ trực tuyến.';
+            else if (writeError) syncMessage.textContent = writeError;
+            else if (pendingPH) syncMessage.textContent = 'Đang gửi pH lên Firebase, chờ xác nhận...';
+            else if (!canReadPH) syncMessage.textContent = 'Đang đọc pH chung...';
+            else if (sharedPH === null) syncMessage.textContent = isController
+                ? 'Chưa có pH chung. Hãy chọn giá trị rồi bấm Áp dụng để bắt đầu.'
+                : 'Đang chờ thiết bị 2 đặt pH lần đầu.';
+            else syncMessage.textContent = 'pH chung: ' + sharedPH.toFixed(2) + ' — cập nhật trực tiếp qua Firebase.';
+        }
+
+        onValue(ref(db, '.info/connected'), (snapshot) => {
+            connected = snapshot.val() === true;
+            document.getElementById('statusText').textContent = connected
+                ? 'Đã kết nối Firebase' : 'Mất kết nối Firebase';
+            document.getElementById('statusDot').className = 'w-2 h-2 rounded-full ' + (connected ? 'bg-green-500' : 'bg-red-500');
+            refreshSyncStatus();
         });
 
-        // Lắng nghe dữ liệu cảm biến pH và Vout
-        onValue(ref(db, 'Sensor/pH'), (snapshot) => {
-            const val = snapshot.val();
-            if(val !== null) {
-                document.getElementById('phValue').textContent = parseFloat(val).toFixed(2);
-                
-                // Cập nhật đồ thị
-                const now = new Date();
-                const timeString = now.getHours().toString().padStart(2,'0') + ':' + 
-                                 now.getMinutes().toString().padStart(2,'0') + ':' + 
-                                 now.getSeconds().toString().padStart(2,'0');
-                
-                phChart.data.labels.push(timeString);
-                phChart.data.datasets[0].data.push(val);
-                
-                if (phChart.data.labels.length > maxDataPoints) {
-                    phChart.data.labels.shift();
-                    phChart.data.datasets[0].data.shift();
+        onValue(sharedPHRef, (snapshot) => {
+            const value = snapshot.val();
+            canReadPH = true;
+            readError = '';
+            const previousPH = sharedPH;
+            sharedPH = validPH(value) ? value : null;
+            document.getElementById('phValue').textContent = sharedPH === null ? '--' : sharedPH.toFixed(2);
+            if (value !== null && sharedPH === null) {
+                readError = 'pH đã lưu không hợp lệ. Thiết bị 2 cần đặt lại một số từ 0 đến 14.';
+            }
+            if (sharedPH !== null) {
+                slider.value = String(sharedPH);
+                phInput.value = String(sharedPH);
+                preview.textContent = sharedPH.toFixed(2);
+                if (previousPH !== sharedPH) {
+                    phChart.data.labels.push(new Date().toLocaleTimeString('vi-VN'));
+                    phChart.data.datasets[0].data.push(sharedPH);
+                    while (phChart.data.labels.length > maxDataPoints) {
+                        phChart.data.labels.shift();
+                        phChart.data.datasets[0].data.shift();
+                    }
+                    phChart.update();
                 }
+            } else {
+                phChart.data.labels.length = 0;
+                phChart.data.datasets[0].data.length = 0;
                 phChart.update();
             }
+            refreshSyncStatus();
+        }, (error) => {
+            canReadPH = false;
+            sharedPH = null;
+            document.getElementById('phValue').textContent = '--';
+            readError = 'Không đọc được pH chung. Kiểm tra quyền đọc Display/pH trong Firebase Rules. (' + error.code + ')';
+            refreshSyncStatus();
+        });
+
+        async function publishPH(rawValue) {
+            if (!isController || !connected || !canReadPH || pendingPH) return;
+            const value = rawValue.trim() === '' ? NaN : Number(rawValue);
+            if (!validPH(value)) {
+                writeError = 'Vui lòng nhập số pH từ 0 đến 14.';
+                refreshSyncStatus();
+                return;
+            }
+            const rounded = Math.round(value * 100) / 100;
+            pendingPH = true;
+            writeError = '';
+            refreshSyncStatus();
+            try {
+                await set(sharedPHRef, rounded);
+            } catch (error) {
+                writeError = 'Chưa lưu được pH. Kiểm tra quyền ghi Display/pH trong Firebase Rules. (' + error.code + ')';
+            } finally {
+                pendingPH = false;
+                refreshSyncStatus();
+            }
+        }
+
+        slider.addEventListener('input', () => {
+            preview.textContent = Number(slider.value).toFixed(2);
+            phInput.value = slider.value;
+        });
+        slider.addEventListener('change', () => publishPH(slider.value));
+        applyPH.addEventListener('click', () => publishPH(phInput.value));
+        phInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') publishPH(phInput.value);
         });
 
         onValue(ref(db, 'Sensor/Vout'), (snapshot) => {
