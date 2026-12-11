@@ -117,7 +117,7 @@
             </div>
         </div>
 
-        <section class="mb-8 rounded-xl border border-sky-200 bg-sky-50 p-5" aria-labelledby="sharedTitle">
+        <section id="sharedPanel" hidden class="mb-8 rounded-xl border border-sky-200 bg-sky-50 p-5" aria-labelledby="sharedTitle">
             <h2 id="sharedTitle" class="font-bold text-sky-900">pH do thiết bị 2 điều chỉnh</h2>
 
             <p id="syncMessage" role="status" aria-live="polite" class="text-sm font-semibold text-sky-900 mt-3">Đang kết nối để nhận pH chung...</p>
@@ -273,6 +273,7 @@
         let readError = '';
         let writeError = '';
         let sharedPH = null;
+        document.getElementById('sharedPanel').hidden = !isController;
         document.getElementById('phController').hidden = !isController;
         document.getElementById('sharedTitle').textContent = isController
             ? 'Thiết bị 2 — Điều chỉnh pH chung' : 'Thiết bị 1 — Theo dõi pH chung';
